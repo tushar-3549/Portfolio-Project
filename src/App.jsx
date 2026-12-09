@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   profile,
   navigation,
@@ -45,6 +45,12 @@ function Icon({ type }) {
       <>
         <path d="M7 17 17 7" />
         <path d="M7 7h10v10" />
+      </>
+    ),
+    up: (
+      <>
+        <path d="m5 12 7-7 7 7" />
+        <path d="M12 19V5" />
       </>
     ),
   };
@@ -393,24 +399,95 @@ const sectionComponents = {
 
 export default function App() {
   const [active, setActive] = useState("About");
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [showTop, setShowTop] = useState(false);
   const ActiveSection = sectionComponents[active];
+  const previousSection = useRef(active);
+
+  // On small screens, jump to the top of the new section after choosing from the menu
+  useEffect(() => {
+    if (previousSection.current === active) return;
+    previousSection.current = active;
+    if (window.matchMedia("(max-width: 900px)").matches) {
+      const reduce = window.matchMedia(
+        "(prefers-reduced-motion: reduce)",
+      ).matches;
+      document.querySelector(".content-area")?.scrollIntoView({
+        behavior: reduce ? "auto" : "smooth",
+        block: "start",
+      });
+    }
+  }, [active]);
+
+  // Show the back-to-top button once the page has been scrolled down a bit
+  useEffect(() => {
+    const onScroll = () => setShowTop(window.scrollY > 200);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  const scrollToTop = () => {
+    const reduce = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+  };
+
+  const selectSection = (item) => {
+    setActive(item);
+    setMenuOpen(false);
+  };
+
+  // Close the mobile menu with Escape or when clicking outside the navbar
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (e) => e.key === "Escape" && setMenuOpen(false);
+    const onClick = (e) => {
+      if (!e.target.closest(".navbar")) setMenuOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("click", onClick);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("click", onClick);
+    };
+  }, [menuOpen]);
 
   return (
     <main className="site-layout">
       <Sidebar />
       <section className="main-content">
+        {menuOpen && <div className="nav-backdrop" aria-hidden="true" />}
         <nav className="navbar" aria-label="Main navigation">
-          {navigation.map((item) => (
-            <button
-              key={item}
-              className={`nav-link ${active === item ? "active" : ""}`}
-              aria-current={active === item ? "page" : undefined}
-              onClick={() => setActive(item)}
-              type="button"
-            >
-              {item}
-            </button>
-          ))}
+          <span className="nav-brand">{profile.name}</span>
+          <button
+            className={`nav-toggle ${menuOpen ? "open" : ""}`}
+            type="button"
+            aria-expanded={menuOpen}
+            aria-controls="nav-menu"
+            aria-label={menuOpen ? "Close menu" : "Open menu"}
+            onClick={() => setMenuOpen((open) => !open)}
+          >
+            <span className="bars" aria-hidden="true">
+              <i />
+              <i />
+              <i />
+            </span>
+          </button>
+          <div id="nav-menu" className={`nav-menu ${menuOpen ? "open" : ""}`}>
+            {navigation.map((item) => (
+              <button
+                key={item}
+                className={`nav-link ${active === item ? "active" : ""}`}
+                aria-current={active === item ? "page" : undefined}
+                onClick={() => selectSection(item)}
+                type="button"
+              >
+                {item}
+              </button>
+            ))}
+          </div>
         </nav>
         <div className="content-area" key={active}>
           <ActiveSection />
@@ -422,6 +499,14 @@ export default function App() {
           <span>Built with React and Vite</span>
         </footer>
       </section>
+      <button
+        className={`back-to-top ${showTop ? "visible" : ""}`}
+        type="button"
+        aria-label="Back to top"
+        onClick={scrollToTop}
+      >
+        <Icon type="up" />
+      </button>
     </main>
   );
 }
