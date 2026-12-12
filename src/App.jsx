@@ -53,6 +53,20 @@ function Icon({ type }) {
         <path d="M12 19V5" />
       </>
     ),
+    sun: (
+      <>
+        <circle cx="12" cy="12" r="4" />
+        <path d="M12 2v2" />
+        <path d="M12 20v2" />
+        <path d="m4.93 4.93 1.41 1.41" />
+        <path d="m17.66 17.66 1.41 1.41" />
+        <path d="M2 12h2" />
+        <path d="M20 12h2" />
+        <path d="m6.34 17.66-1.41 1.41" />
+        <path d="m19.07 4.93-1.41 1.41" />
+      </>
+    ),
+    moon: <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />,
   };
   return (
     <svg
@@ -401,6 +415,11 @@ export default function App() {
   const [active, setActive] = useState("About");
   const [menuOpen, setMenuOpen] = useState(false);
   const [showTop, setShowTop] = useState(false);
+  const [theme, setTheme] = useState(() =>
+    document.documentElement.getAttribute("data-theme") === "light"
+      ? "light"
+      : "dark",
+  );
   const ActiveSection = sectionComponents[active];
   const previousSection = useRef(active);
 
@@ -426,6 +445,21 @@ export default function App() {
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
+
+  // Apply and remember the chosen theme
+  useEffect(() => {
+    document.documentElement.setAttribute("data-theme", theme);
+    document
+      .querySelector('meta[name="theme-color"]')
+      ?.setAttribute("content", theme === "light" ? "#ffffff" : "#0b0c0f");
+    try {
+      localStorage.setItem("theme", theme);
+    } catch (e) {
+      /* storage can be blocked; the theme still works for this visit */
+    }
+  }, [theme]);
+
+  const toggleTheme = () => setTheme((t) => (t === "dark" ? "light" : "dark"));
 
   const scrollToTop = () => {
     const reduce = window.matchMedia(
@@ -461,20 +495,6 @@ export default function App() {
         {menuOpen && <div className="nav-backdrop" aria-hidden="true" />}
         <nav className="navbar" aria-label="Main navigation">
           <span className="nav-brand">{profile.name}</span>
-          <button
-            className={`nav-toggle ${menuOpen ? "open" : ""}`}
-            type="button"
-            aria-expanded={menuOpen}
-            aria-controls="nav-menu"
-            aria-label={menuOpen ? "Close menu" : "Open menu"}
-            onClick={() => setMenuOpen((open) => !open)}
-          >
-            <span className="bars" aria-hidden="true">
-              <i />
-              <i />
-              <i />
-            </span>
-          </button>
           <div id="nav-menu" className={`nav-menu ${menuOpen ? "open" : ""}`}>
             {navigation.map((item) => (
               <button
@@ -487,6 +507,35 @@ export default function App() {
                 {item}
               </button>
             ))}
+          </div>
+          <div className="nav-actions">
+            <button
+              className="theme-toggle"
+              type="button"
+              aria-label={
+                theme === "dark"
+                  ? "Switch to light theme"
+                  : "Switch to dark theme"
+              }
+              title={theme === "dark" ? "Light theme" : "Dark theme"}
+              onClick={toggleTheme}
+            >
+              <Icon type={theme === "dark" ? "sun" : "moon"} />
+            </button>
+            <button
+              className={`nav-toggle ${menuOpen ? "open" : ""}`}
+              type="button"
+              aria-expanded={menuOpen}
+              aria-controls="nav-menu"
+              aria-label={menuOpen ? "Close menu" : "Open menu"}
+              onClick={() => setMenuOpen((open) => !open)}
+            >
+              <span className="bars" aria-hidden="true">
+                <i />
+                <i />
+                <i />
+              </span>
+            </button>
           </div>
         </nav>
         <div className="content-area" key={active}>
